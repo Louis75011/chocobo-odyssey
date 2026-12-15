@@ -1,0 +1,614 @@
+:root {
+    --bg-dark: #14100c;
+    --wood-dark: #2c1e14;
+    --wood-mid: #463120;
+    --wood-light: #6b4c33;
+    --gold-bright: #f7c948;
+    --gold-dark: #b88414;
+    --parchment: #f4ebd9;
+    --parchment-dark: #e2d1b3;
+    --ink: #241911;
+    --ff-blue-top: #1b3678;
+    --ff-blue-bot: #0a1433;
+    --accent-green: #2e8b57;
+    --accent-red: #c0392b;
+    --accent-purple: #7d3c98;
+    --accent-cyan: #1f8a9e;
+}
+
+* {
+    box-sizing: border-box;
+    user-select: none;
+}
+
+input, textarea {
+    user-select: text;
+}
+
+body {
+    margin: 0;
+    padding: 10px;
+    background: radial-gradient(circle at top, #271d15 0%, #0e0a07 100%);
+    color: var(--parchment);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hidden { display: none !important; }
+
+/* Cadre style boiserie / or médiéval-fantastique */
+.rpg-panel {
+    background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
+    border: 3px solid var(--gold-bright);
+    box-shadow:
+        0 0 0 2px #1a110a,
+        0 6px 18px rgba(0, 0, 0, 0.75),
+        inset 0 0 14px rgba(0, 0, 0, 0.65);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.parchment-box {
+    background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+    color: var(--ink);
+    border: 2px solid var(--gold-dark);
+    border-radius: 8px;
+    padding: 10px;
+    box-shadow: inset 0 0 8px rgba(107, 76, 51, 0.35);
+}
+
+.ff-blue-box {
+    background: linear-gradient(180deg, var(--ff-blue-top) 0%, var(--ff-blue-bot) 100%);
+    color: #f8fafc;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 0 0 2px var(--gold-dark), inset 0 0 10px rgba(0,0,0,0.7);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+h1, h2, h3, .rpg-title {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    letter-spacing: 0.5px;
+    margin: 0;
+}
+
+.gold-text {
+    color: var(--gold-bright);
+    text-shadow: 1px 1px 2px #000;
+}
+
+/* Boutons */
+.btn {
+    background: linear-gradient(180deg, #6e4e34 0%, #3d291a 100%);
+    color: #fff8e7;
+    border: 2px solid var(--gold-bright);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.12s ease, background 0.15s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.btn:hover:not(:disabled) {
+    filter: brightness(1.18);
+    transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-active {
+    background: linear-gradient(180deg, #f3bd33 0%, #b57c0e 100%) !important;
+    color: #1c1208 !important;
+    border-color: #ffffff !important;
+    text-shadow: none;
+}
+
+.btn-green { background: linear-gradient(180deg, #38a169 0%, #22543d 100%); }
+.btn-blue  { background: linear-gradient(180deg, #3182ce 0%, #1a365d 100%); }
+.btn-purple{ background: linear-gradient(180deg, #805ad5 0%, #44337a 100%); }
+.btn-red   { background: linear-gradient(180deg, #e53e3e 0%, #742a2a 100%); }
+
+select, input[type="text"], textarea {
+    background: #1b130c;
+    color: #fff8e7;
+    border: 2px solid var(--gold-dark);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.92rem;
+}
+
+canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border-radius: 8px;
+    border: 2px solid var(--gold-dark);
+    background: #0d1326;
+}
+
+/* En-tête */
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.hud-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.hud-badge {
+    background: rgba(15, 10, 6, 0.75);
+    border: 1px solid var(--gold-dark);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.9rem;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.audio-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 10, 6, 0.7);
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--gold-dark);
+}
+
+/* Grilles de mise en page */
+.grid-map {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 12px;
+}
+
+.grid-stable {
+    display: grid;
+    grid-template-columns: 290px 1fr 1fr;
+    gap: 12px;
+}
+
+.grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.grid-dungeon {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 12px;
+}
+
+.grid-party {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 12px;
+}
+
+@media (max-width: 1024px) {
+    .grid-map, .grid-stable, .grid-2col, .grid-dungeon, .grid-party {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Barres de stats */
+.bar-track {
+    width: 100%;
+    height: 12px;
+    background: #1a120b;
+    border: 1px solid var(--wood-light);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    transition: width 0.25s ease;
+}
+
+.scroll-list {
+    max-height: 390px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+}
+
+/* Toast notification */
+#toast-banner {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    pointer-events: none;
+    max-width: 90vw;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 10px 20px;
+}
+
+/* Overlay dans les conteneurs de canvas */
+.canvas-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.canvas-wrap canvas {
+    width: 100%;
+    height: auto;
+}
+
+.canvas-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 9, 6, 0.88);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    text-align: center;
+    z-index: 20;
+}
+
+/* Animation dé */
+@keyframes diceShake {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-12deg) scale(1.12); }
+    75% { transform: rotate(12deg) scale(1.12); }
+}
+.dice-rolling {
+    animation: diceShake 0.18s infinite;
+}
+
+/* ===== Additions for the hall ===== */
+
+/* Room for the Pause button of socle.js, top left. */
+header.rpg-panel {
+    padding-left: 54px;
+}
+
+@media (min-width: 641px) {
+    nav .btn {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+#btn-hall {
+    opacity: 0.85;
+    font-size: 0.82rem;
+}
+
+/* Focus ring, for the keyboard and the gamepad. */
+.btn:focus-visible, select:focus-visible, input:focus-visible,
+body.pad .btn:focus, body.pad select:focus, body.pad input:focus {
+    outline: 3px solid #67e8f9;
+    outline-offset: 2px;
+}
+
+.game-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.game-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 0.86rem;
+    margin-top: 6px;
+    color: #e2d1b3;
+}
+
+/* A game canvas fits in the window height. */
+.game-wrap {
+    max-width: max(320px, calc((100vh - 230px) * var(--ratio)));
+    margin: 0 auto;
+}
+
+/* The world map stays in the window on a short desktop screen. */
+@media (min-width: 1025px) {
+    .map-wrap {
+        max-width: max(480px, calc((100vh - 290px) * 1.6));
+        margin: 0 auto;
+    }
+}
+
+/* On a touch screen the header gives its room to the play field while a game runs. */
+body.tact-on.playing header {
+    display: none;
+}
+
+/* A mini-game of the board cannot be restarted or reconfigured. */
+body.party-mini #screen-dig .game-head select,
+body.party-mini #screen-dig .game-head button,
+body.party-mini #screen-race .game-head select,
+body.party-mini #screen-race .game-head button {
+    visibility: hidden;
+}
+
+/* A window never cuts its content: it scrolls. */
+.canvas-overlay {
+    justify-content: safe center;
+    overflow: auto;
+}
+
+/* The fork window leaves the board visible above it. */
+.canvas-overlay.modal-low {
+    background: transparent;
+    justify-content: flex-end;
+    pointer-events: none;
+    padding: 8px;
+}
+
+.canvas-overlay.modal-low > * {
+    pointer-events: auto;
+}
+
+.canvas-overlay.modal-low h2 {
+    background: rgba(12, 9, 6, 0.88);
+    padding: 2px 12px;
+    border-radius: 8px;
+    font-size: 1.1rem !important;
+}
+
+.canvas-overlay.modal-low .parchment-box {
+    display: none;
+}
+
+.party-slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px 120px;
+    gap: 6px;
+    align-items: center;
+    background: rgba(36, 25, 17, 0.08);
+    padding: 6px;
+    border-radius: 6px;
+}
+
+.party-slot input, .party-slot select {
+    min-width: 0;
+}
+
+.party-keys {
+    font-size: 0.82rem;
+    margin-top: 8px;
+}
+
+.quest-box {
+    font-size: 0.86rem;
+}
+
+.quest-box .btn {
+    margin-top: 6px;
+    width: 100%;
+}
+
+.hint-line {
+    font-size: 0.86rem;
+    color: #e2d1b3;
+}
+
+/* Story and end screens. */
+.story {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(8, 6, 4, 0.92);
+    display: flex;
+    justify-content: safe center;
+    align-items: safe center;
+    overflow: auto;
+    padding: 16px;
+}
+
+.story-box {
+    max-width: 520px;
+    width: 100%;
+    margin: auto;
+    text-align: center;
+    padding: 16px 20px;
+}
+
+.story-box canvas {
+    margin: 0 auto 8px auto;
+    width: 240px;
+    max-width: 100%;
+}
+
+.story-box p {
+    margin: 8px 0;
+    line-height: 1.45;
+}
+
+.story-box .motto {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: #6b4c33;
+}
+
+.about {
+    text-align: center;
+    font-size: 0.74rem;
+    color: #a8957a;
+    padding: 4px 0 2px 0;
+}
+
+body.tact-on.playing .about {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 6px;
+    }
+
+    header.rpg-panel {
+        padding-left: 52px;
+    }
+
+    #hud-avatar {
+        display: none;
+    }
+
+    /* One scrollable row of places, so that the field stays high on the screen. */
+    nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        padding: 4px 2px;
+    }
+
+    nav > * {
+        flex: 0 0 auto;
+    }
+
+    nav .btn {
+        padding: 6px 8px;
+        font-size: 0.82rem;
+    }
+
+    .rpg-panel {
+        padding: 8px;
+    }
+
+    h2 {
+        font-size: 1.1rem;
+    }
+
+    .party-slot {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .party-slot > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Windows of the games take the whole screen on a phone. */
+    #party-modal, #race-overlay, #dig-overlay, #dng-overlay {
+        position: fixed;
+        z-index: 500;
+        border-radius: 0;
+    }
+
+    #party-modal.modal-low {
+        top: auto;
+    }
+
+    #screen-race > div:nth-of-type(2) {
+        grid-template-columns: 1fr 1fr !important;
+    }
+}
+
+/* Grids must be able to shrink on a narrow screen. */
+.grid-map > *, .grid-stable > *, .grid-2col > *, .grid-dungeon > *, .grid-party > * {
+    min-width: 0;
+}
+
+@media (max-width: 1024px) {
+    .grid-map, .grid-stable, .grid-2col, .grid-dungeon, .grid-party {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Touch controls of tactile.js: the page keeps scrolling behind them. */
+body.tact-on {
+    min-height: 0;
+    overflow: auto;
+}
+
+body.tact-on .key-hint {
+    display: none;
+}
+
+body.tact-on.playing {
+    gap: 4px;
+}
+
+/* The Pause and full screen buttons stay above the figures of the game. */
+@media (orientation: portrait) {
+    body.tact-on.playing {
+        padding-top: 50px;
+    }
+}
+
+@media (orientation: landscape) {
+    body.tact-on.playing > section {
+        padding-left: 46px;
+        padding-right: 46px;
+    }
+}
+
+body.tact-on.playing .game-head {
+    display: none;
+}
+
+/* Board mini-games must stay reachable. */
+body.tact-on .game-wrap {
+    max-width: 100%;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+    body.playing header {
+        display: none;
+    }
+
+    body.playing .game-wrap, body.tact-on .game-wrap {
+        max-width: calc((100vh - 90px) * var(--ratio));
+    }
+}
+
+/* A short screen keeps the story and its button in view. */
+@media (max-height: 520px) {
+    .story-box canvas {
+        display: none;
+    }
+
+    .story-box p {
+        font-size: 0.86rem;
+        margin: 5px 0;
+    }
+
+    .story-box {
+        max-width: 640px;
+    }
+}

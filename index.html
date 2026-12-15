@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chocobo Odyssey</title>
+    <meta name="description" content="Jeu de fan : élevez votre chocobo, fouillez, courez, explorez le donjon et jouez au plateau jusqu'à quatre. Clavier, manette ou écran tactile.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="La salle de jeux">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Chocobo Odyssey">
+    <meta property="og:description" content="Élevage, chasse aux trésors, courses de chariots, donjon mystère et plateau jusqu'à quatre joueurs.">
+    <meta property="og:url" content="https://chocobo-odyssey.vercel.app/">
+    <meta property="og:image" content="https://chocobo-odyssey.vercel.app/img/partage.jpg?v=1">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Chocobo Odyssey : un chocobo doré et son chariot devant la Citadelle">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://chocobo-odyssey.vercel.app/img/partage.jpg?v=1">
+    <meta name="theme-color" content="#14100c">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Chocobo Odyssey">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- BANDEAU SUPÉRIEUR PERMANENT -->
+    <header class="rpg-panel">
+        <div class="hud-identity">
+            <canvas id="hud-avatar" width="44" height="44"></canvas>
+            <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span id="hud-name" class="rpg-title gold-text" style="font-size:1.25rem; font-weight:bold;">BOKO</span>
+                    <span id="hud-plumage" class="hud-badge" style="color:#fde047;">Jaune d'Or</span>
+                    <span id="hud-diff" class="hud-badge" title="Difficulté (menu Pause)">Normal</span>
+                </div>
+                <div style="font-size:0.88rem; color:#e2d1b3; margin-top:2px;">
+                    Chariot : <strong id="hud-cart" style="color:#fff;">Sulky Éolien</strong> •
+                    Trophées : <strong id="hud-trophies" style="color:#f7c948;">0</strong> •
+                    Étoiles Party : <strong id="hud-pstars" style="color:#67e8f9;">0</strong>
+                </div>
+            </div>
+            <div class="hud-badge" style="font-size:1.05rem;">
+                💰 <strong id="hud-gils" class="gold-text">500</strong> Gils
+            </div>
+        </div>
+
+        <nav>
+            <button onclick="switchScreen('worldmap')" id="nav-worldmap" class="btn">🗺️ Carte</button>
+            <button onclick="switchScreen('stable')" id="nav-stable" class="btn">🌾 Étable & Forge</button>
+            <button onclick="switchScreen('market')" id="nav-market" class="btn">⚖️ Négoce</button>
+            <button onclick="switchScreen('dig')" id="nav-dig" class="btn">⛏️ Creuse !</button>
+            <button onclick="switchScreen('race')" id="nav-race" class="btn">🏁 Course / Ballons</button>
+            <button onclick="switchScreen('dungeon')" id="nav-dungeon" class="btn">🏰 Donjon</button>
+            <button onclick="switchScreen('party')" id="nav-party" class="btn btn-purple" style="border-color:#fde047;">🎲 Plateau Party</button>
+            <button onclick="switchScreen('options')" id="nav-options" class="btn" title="Sauvegarde et récit">💾</button>
+            <div class="audio-controls">
+                <button onclick="toggleAudio()" id="btn-mute" class="btn" style="padding:4px 8px;" aria-label="Couper ou remettre le son">🔊</button>
+                <input type="range" id="volume-slider" min="0" max="100" value="55" oninput="changeVolume(this.value)" style="width:65px; cursor:pointer;" title="Volume général" aria-label="Volume général">
+            </div>
+            <button onclick="Salle.guide(guideSteps())" id="btn-help" class="btn" title="Comment jouer">❓</button>
+            <button onclick="Salle.goPortal()" id="btn-hall" class="btn btn-hall" title="Retour à la salle de jeux">🏛️ Salle</button>
+        </nav>
+    </header>
+
+    <!-- NOTIFICATION FLOTTANTE -->
+    <div id="toast-banner" class="ff-blue-box hidden"></div>
+
+    <!-- ==================== 1. CARTE DU MONDE ==================== -->
+    <section id="screen-worldmap" class="grid-map">
+        <div class="rpg-panel" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <h2 class="gold-text">🗺️ ARCHIPEL DE COERTHAS (CARTE DU MONDE)</h2>
+                <span id="wm-loc-label" class="hud-badge">Prairies de Gysahl</span>
+            </div>
+            <div class="canvas-wrap map-wrap">
+                <canvas id="canvas-worldmap" width="640" height="400"></canvas>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.9rem;">
+                <span class="key-hint">🎮 <strong>ZQSD / Flèches</strong>, stick ou <strong>Clic</strong> pour voyager | <strong>Entrée</strong> ou A : Entrer | <strong>F</strong> ou X : Picorer</span>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="digWorldMap()" class="btn btn-green">⛏️ Picorer ici (F)</button>
+                    <button onclick="enterWorldNode()" id="btn-wm-enter" class="btn btn-active">🚪 Entrer dans le lieu</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="wm-side" class="rpg-panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+            <div class="parchment-box quest-box">
+                <strong>✝️ Les trois épreuves de l’abbé Benoît</strong>
+                <div id="wm-quest"></div>
+                <button id="btn-story-end" class="btn hidden" onclick="showStory('fin')">🏰 Revoir la fin</button>
+            </div>
+            <div>
+                <h3 class="gold-text" style="border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:8px;">📜 CHOCOGRAPHES (FF9)</h3>
+                <p style="font-size:0.86rem; margin:0 0 8px 0; color:#e2d1b3;">Déterrez ou achetez des cartes au trésor, puis picorez au bon endroit sur la carte !</p>
+                <div id="wm-chocographs" class="scroll-list" style="max-height:210px;"></div>
+            </div>
+
+            <div style="border-top:1px solid var(--gold-dark); padding-top:8px;">
+                <h3 class="gold-text" style="margin-bottom:6px;">⚡ ACCÈS DIRECT AUX ÉPREUVES</h3>
+                <div style="display:grid; grid-template-columns:1fr; gap:5px;">
+                    <button onclick="switchScreen('party')" class="btn btn-purple" style="justify-content:flex-start;">🎲 Plateau Party-Game (1-4P / IA)</button>
+                    <button onclick="switchScreen('dungeon')" class="btn btn-blue" style="justify-content:flex-start;">🏰 Donjon Mystère (Tour/Tour)</button>
+                    <button onclick="switchScreen('dig')" class="btn btn-green" style="justify-content:flex-start;">⛏️ Creuse ! Chocobo ! (FF9)</button>
+                    <button onclick="switchScreen('race', 'gp')" class="btn" style="justify-content:flex-start;">🏁 Grand Prix des Chariots (FF7)</button>
+                    <button onclick="switchScreen('race', 'balloons')" class="btn" style="justify-content:flex-start;">🎈 Slalom aux Ballons (FF10)</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2. ÉTABLE, ATELIER & FORGE ==================== -->
+    <section id="screen-stable" class="hidden grid-stable">
+        <!-- Col 1 : Chocobo & Plumage -->
+        <div class="rpg-panel" style="display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="width:100%;">
+                <h2 class="gold-text" style="text-align:center; margin-bottom:8px;">🐥 IDENTITÉ & ATTELAGE</h2>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="input-name" maxlength="12" style="width:100%;" placeholder="Nom du Chocobo">
+                    <button onclick="renameChocobo()" class="btn">OK</button>
+                </div>
+            </div>
+
+            <div class="canvas-wrap" style="max-width:250px;">
+                <canvas id="canvas-stable" width="180" height="160"></canvas>
+            </div>
+
+            <div style="width:100%;">
+                <div style="font-weight:bold; margin-bottom:5px; color:var(--gold-bright);">Plumages & Art Spécial (Donjon) :</div>
+                <div id="stable-plumages" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;"></div>
+                <div id="stable-skill-info" class="parchment-box" style="font-size:0.86rem;"></div>
+            </div>
+        </div>
+
+        <!-- Col 2 : Statistiques & Nourrissage -->
+        <div class="rpg-panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+            <div>
+                <h3 class="gold-text" style="border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:8px;">📊 STATISTIQUES CUMULATIVES</h3>
+                <p style="font-size:0.85rem; color:#e2d1b3; margin:0 0 10px 0;">Ces stats s'appliquent dans TOUS les modes (Courses, Fouille, Donjon et Plateau Party).</p>
+                <div id="stable-stats" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <div style="border-top:1px solid var(--gold-dark); padding-top:8px;">
+                <h3 class="gold-text" style="margin-bottom:6px;">🥕 NOURRIR LE CHOCOBO</h3>
+                <div id="stable-greens" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+            </div>
+        </div>
+
+        <!-- Col 3 : Chariots & Forge -->
+        <div class="rpg-panel" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:6px;">
+                <button onclick="setStableTab('carts')" id="stab-btn-carts" class="btn btn-active" style="flex:1;">🛞 Chariots (4)</button>
+                <button onclick="setStableTab('forge')" id="stab-btn-forge" class="btn" style="flex:1;">⚔️ Forge Équipement</button>
+            </div>
+
+            <div id="stable-tab-carts" class="scroll-list"></div>
+            <div id="stable-tab-forge" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+                <div class="hud-badge" style="display:flex; justify-content:space-between;">
+                    <span>🔩 Minerai Mythril : <strong id="stable-shards" class="gold-text">0</strong></span>
+                    <span>Trouvé en Donjon Mystère</span>
+                </div>
+                <div id="stable-forge-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 3. COMPTOIR DE NÉGOCE ==================== -->
+    <section id="screen-market" class="hidden grid-2col">
+        <div class="rpg-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:8px;">
+                <h2 class="gold-text">💰 RACHAT DE RELIQUES</h2>
+                <button onclick="sellAllRelics()" class="btn btn-green">Tout vendre</button>
+            </div>
+            <p style="font-size:0.88rem; color:#e2d1b3; margin-top:0;">Vendez les reliques récoltées dans <em>Creuse ! Chocobo !</em> ou le <em>Donjon Mystère</em>.</p>
+            <div id="market-sell-list" class="scroll-list"></div>
+        </div>
+
+        <div class="rpg-panel">
+            <h2 class="gold-text" style="border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:8px;">🏪 ÉCHOPPE DU MARCHAND MOG</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+                <button onclick="setMarketTab('greens')" id="mkt-tab-greens" class="btn btn-active">🥕 Légumes & Plumes</button>
+                <button onclick="setMarketTab('carts')" id="mkt-tab-carts" class="btn">🛞 Chariots</button>
+                <button onclick="setMarketTab('gear')" id="mkt-tab-gear" class="btn">⚔️ Serres & Colliers</button>
+                <button onclick="setMarketTab('chocographs')" id="mkt-tab-chocographs" class="btn">📜 Chocographes</button>
+                <button onclick="setMarketTab('plumages')" id="mkt-tab-plumages" class="btn">🪶 Plumages</button>
+            </div>
+            <div id="market-buy-list" class="scroll-list"></div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. CREUSE ! CHOCOBO ! (FF9) ==================== -->
+    <section id="screen-dig" class="hidden rpg-panel" style="max-width:920px; margin:0 auto; width:100%;">
+        <div class="game-head">
+            <div id="dig-head">
+                <h2 class="gold-text">⛏️ CREUSE ! CHOCOBO ! (FORÊT SACRÉE)</h2>
+                <div style="font-size:0.88rem; color:#e2d1b3;">Écoutez les cris : <strong>Koué...</strong> (Loin) → <strong>Kou-Koué !</strong> (Proche) → <strong style="color:#fca5a5;">KOU-KOUÉÉÉ !!</strong> (Dessous)</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <select id="dig-mode">
+                    <option value="1p">1 Joueur (Solo)</option>
+                    <option value="2p">2 Joueurs Locaux</option>
+                </select>
+                <button onclick="startDigGame()" id="dig-start" class="btn btn-green" data-primary>▶ Lancer (60s)</button>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px; text-align:center;">
+            <div class="hud-badge">⏱️ Temps : <strong id="dig-timer" class="gold-text">60.0s</strong></div>
+            <div class="hud-badge">🎁 Coffres : <strong id="dig-count" style="color:#6ee7b7;">0 / 5</strong></div>
+            <div class="hud-badge">🔍 Flair : <strong id="dig-flair" style="color:#d8b4fe;">15</strong></div>
+        </div>
+
+        <div class="canvas-wrap game-wrap" style="--ratio:1.6;">
+            <canvas id="canvas-dig" width="768" height="480"></canvas>
+            <div id="dig-overlay" class="canvas-overlay hidden">
+                <h2 id="dig-end-title" class="gold-text" style="font-size:1.5rem; margin-bottom:10px;">FOUILLE TERMINÉE !</h2>
+                <div id="dig-end-body" class="parchment-box" style="max-width:440px; width:100%; margin-bottom:14px;"></div>
+                <button id="dig-replay-btn" onclick="startDigGame()" class="btn btn-active">Rejouer</button>
+            </div>
+        </div>
+        <div class="key-hint game-foot">
+            <span><strong>J1 :</strong> ZQSD (ou Flèches en 1P) + <strong>Espace</strong> : Picorer. Manette : stick et A.</span>
+            <span><strong>J2 (2P) :</strong> Flèches + <strong>Entrée</strong> : Picorer, ou seconde manette</span>
+        </div>
+    </section>
+
+    <!-- ==================== 5. GRAND PRIX & SLALOM BALLONS (FF7 / FF10) ==================== -->
+    <section id="screen-race" class="hidden rpg-panel" style="max-width:960px; margin:0 auto; width:100%;">
+        <div class="game-head">
+            <div id="race-head">
+                <h2 id="race-title" class="gold-text">🏁 GRAND PRIX DES CHARIOTS (GOLD SAUCER)</h2>
+                <div id="race-desc" style="font-size:0.88rem; color:#e2d1b3;">3 tours ! Gérez votre Endurance pour le Turbo et évitez la boue.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select id="race-type" onchange="updateRaceLabels()">
+                    <option value="gp">Grand Prix Chariots (FF7)</option>
+                    <option value="balloons">Slalom aux Ballons (FF10)</option>
+                </select>
+                <select id="race-players">
+                    <option value="1p">1 Joueur + 3 IA</option>
+                    <option value="2p">2 Joueurs + 2 IA</option>
+                </select>
+                <button onclick="startRaceGame()" class="btn btn-active" data-primary>🚦 Départ !</button>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:8px; align-items:center;">
+            <div class="hud-badge">⏱️ Chrono : <strong id="race-time" class="gold-text">0.0s</strong></div>
+            <div class="hud-badge"><span id="race-progress-lbl">Tour :</span> <strong id="race-progress">1 / 3</strong></div>
+            <div class="hud-badge" style="display:flex; align-items:center; gap:6px;">
+                <span>J1 End:</span>
+                <div class="bar-track"><div id="race-p1-stam" class="bar-fill" style="width:100%; background:#38a169;"></div></div>
+            </div>
+            <div class="hud-badge" style="display:flex; align-items:center; gap:6px;">
+                <span>J2/IA:</span>
+                <div class="bar-track"><div id="race-p2-stam" class="bar-fill" style="width:100%; background:#3182ce;"></div></div>
+            </div>
+        </div>
+
+        <div class="canvas-wrap game-wrap" style="--ratio:1.818;">
+            <canvas id="canvas-race" width="800" height="440"></canvas>
+            <div id="race-overlay" class="canvas-overlay hidden">
+                <h2 id="race-end-title" class="gold-text" style="font-size:1.5rem; margin-bottom:10px;">CLASSEMENT FINAL</h2>
+                <div id="race-end-body" class="parchment-box" style="max-width:460px; width:100%; margin-bottom:14px;"></div>
+                <button id="race-replay-btn" onclick="startRaceGame()" class="btn btn-active">Nouvelle course</button>
+            </div>
+        </div>
+        <div class="key-hint game-foot">
+            <span><strong>J1 :</strong> ZQSD (ou Flèches en 1P) + <strong>Espace / Maj</strong> : Turbo. Manette : stick et A ou RT.</span>
+            <span><strong>J2 (2P) :</strong> Flèches + <strong>Entrée</strong>, ou seconde manette | 🎈 -3,0 s | 🦅 +3,0 s</span>
+        </div>
+    </section>
+
+    <!-- ==================== 6. DONJON MYSTÈRE (CHOCOBO'S DUNGEON) ==================== -->
+    <section id="screen-dungeon" class="hidden rpg-panel" style="max-width:1060px; margin:0 auto; width:100%;">
+        <div class="game-head">
+            <div>
+                <h2 class="gold-text">🏰 DONJON MYSTÈRE : RUINES DES ANCIENS</h2>
+                <div style="font-size:0.88rem; color:#e2d1b3;">Exploration au tour par tour : brouillard de guerre, pièges révélés par le Flair et Arts Spéciaux.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select id="dng-mode">
+                    <option value="1p">1 Joueur (Solo)</option>
+                    <option value="2p">2 Joueurs Coop</option>
+                </select>
+                <select id="dng-floors">
+                    <option value="5">Caveau des Racines (5 Étages)</option>
+                    <option value="7">Crypte Ancienne (7 Étages)</option>
+                    <option value="10">Abîme de Cristal (10 Étages)</option>
+                </select>
+                <button onclick="startDungeon()" class="btn btn-purple" data-primary>⚔️ Entrer</button>
+            </div>
+        </div>
+
+        <div class="grid-dungeon">
+            <div>
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px; text-align:center;">
+                    <div class="hud-badge">🪜 Étage : <strong id="dng-floor-lbl" class="gold-text">1 / 5</strong></div>
+                    <div class="hud-badge">🎯 Tour : <strong id="dng-turn-lbl" style="color:#6ee7b7;">Prêt</strong></div>
+                    <div class="hud-badge">🎒 Sac : <strong id="dng-bag-lbl" class="gold-text">0 G | 0 obj</strong></div>
+                </div>
+                <div class="canvas-wrap game-wrap" style="--ratio:1.4286;">
+                    <canvas id="canvas-dungeon" width="640" height="448"></canvas>
+                    <div id="dng-overlay" class="canvas-overlay hidden">
+                        <h2 id="dng-end-title" class="gold-text" style="font-size:1.5rem; margin-bottom:10px;">EXPÉDITION TERMINÉE</h2>
+                        <div id="dng-end-body" class="parchment-box" style="max-width:440px; width:100%; margin-bottom:14px;"></div>
+                        <button onclick="startDungeon()" class="btn btn-active">Nouvelle expédition</button>
+                    </div>
+                </div>
+                <div class="key-hint game-foot">
+                    <span>🖱️ <strong>Clic adjacent</strong> ou <strong>ZQSD / Flèches</strong> : Déplacer/Attaquer | <strong>Espace</strong> : Attendre | <strong>1</strong> : Art | <strong>2</strong> : Observer | <strong>3</strong> : Soin | <strong>4</strong> : Plume. Manette : croix, A, X, Y, B, Back.</span>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div id="dng-heroes-ui" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+                <div id="dng-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                    <button onclick="dngUseSkill()" class="btn btn-active" style="flex-direction:column; align-items:flex-start; padding:6px 8px;">
+                        <span>[1] Art Spécial</span>
+                        <small id="dng-skill-sub" style="font-weight:normal;">Chocokick (4 PM)</small>
+                    </button>
+                    <button onclick="dngObserve()" class="btn btn-blue" style="flex-direction:column; align-items:flex-start; padding:6px 8px;">
+                        <span>[2] Observer</span>
+                        <small style="font-weight:normal;">Pièges +2 PM</small>
+                    </button>
+                    <button onclick="dngHealGreen()" class="btn btn-green" style="flex-direction:column; align-items:flex-start; padding:6px 8px;">
+                        <span>[3] Légume Soin</span>
+                        <small id="dng-heal-sub" style="font-weight:normal;">Gysahl</small>
+                    </button>
+                    <button onclick="dngEscapeFeather()" class="btn btn-purple" style="flex-direction:column; align-items:flex-start; padding:6px 8px;">
+                        <span>[4] Plume Téléport</span>
+                        <small id="dng-esc-sub" style="font-weight:normal;">Sortir avec butin</small>
+                    </button>
+                </div>
+
+                <div class="ff-blue-box" style="flex-grow:1; display:flex; flex-direction:column;">
+                    <div style="font-weight:bold; color:var(--gold-bright); margin-bottom:4px; font-size:0.9rem;">📜 JOURNAL DU DONJON</div>
+                    <div id="dng-log" style="font-size:0.82rem; overflow-y:auto; max-height:175px; display:flex; flex-direction:column; gap:3px;">
+                        <div>Cliquez sur « Entrer » pour explorer les ruines.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 7. PLATEAU PARTY-GAME (MARIO PARTY / DICE DE CHOCOBO) ==================== -->
+    <section id="screen-party" class="hidden rpg-panel" style="max-width:1120px; margin:0 auto; width:100%;">
+        <!-- ÉCRAN DE CONFIGURATION DU PLATEAU -->
+        <div id="party-setup-view">
+            <div style="text-align:center; margin-bottom:14px;">
+                <h2 class="gold-text" style="font-size:1.5rem;">🎲 GRAND TOURNOI DU PLATEAU CHOCOBO</h2>
+                <p style="color:#e2d1b3; margin:4px 0 0 0;">Affrontez vos amis en local ou l'IA sur un plateau interactif ! Récupérez des Étoiles de Cristal, utilisez des objets et remportez les mini-jeux inter-tours.</p>
+            </div>
+
+            <div class="grid-2col" style="margin-bottom:14px;">
+                <div class="parchment-box">
+                    <h3 style="margin-bottom:8px;">⚙️ PARAMÈTRES DE LA PARTIE</h3>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div>
+                            <label style="font-weight:bold; display:block; margin-bottom:4px;">Choix du Plateau :</label>
+                            <select id="party-board-select" style="width:100%;">
+                                <option value="valley">🌿 Vallée des Chocobos (34 cases, fluide & stratégique)</option>
+                                <option value="gold_saucer">🎡 Citadelle du Gold Saucer (36 cases, raccourcis & duels fréquents)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight:bold; display:block; margin-bottom:4px;">Nombre de Tours :</label>
+                            <select id="party-turns-select" style="width:100%;">
+                                <option value="5">5 Tours (Partie Express ~8 min)</option>
+                                <option value="10" selected>10 Tours (Partie Standard ~15 min)</option>
+                                <option value="15">15 Tours (Grand Tournoi ~25 min)</option>
+                            </select>
+                        </div>
+                        <div style="background:rgba(184,132,20,0.18); padding:8px; border-radius:6px; border:1px solid var(--gold-dark); font-size:0.88rem;">
+                            <strong>💡 Bonus Cumulatif :</strong> Le Joueur 1 joue avec son Chocobo principal, <span id="party-p1-summary" style="font-weight:bold;">Boko</span>, et conserve tous les Gils gagnés + ses Étoiles en fin de partie !
+                        </div>
+                    </div>
+                </div>
+
+                <div class="parchment-box">
+                    <h3 style="margin-bottom:8px;">🐥 PARTICIPANTS (1 À 4 JOUEURS)</h3>
+                    <div id="party-slots-config" style="display:flex; flex-direction:column; gap:8px;"></div>
+                    <div id="party-keys" class="party-keys"></div>
+                </div>
+            </div>
+
+            <div style="text-align:center;">
+                <button onclick="startPartyBoardGame()" class="btn btn-active" style="font-size:1.15rem; padding:12px 28px;" data-primary>🎲 LANCER LA PARTIE DE PLATEAU !</button>
+            </div>
+        </div>
+
+        <!-- VUE ACTIVE DU PLATEAU -->
+        <div id="party-active-view" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <h2 id="party-board-title" class="gold-text">🎲 VALLÉE DES CHOCOBOS</h2>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <span class="hud-badge">Tour : <strong id="party-turn-display" class="gold-text">1 / 10</strong></span>
+                    <span class="hud-badge">Joueur actif : <strong id="party-cur-player" style="color:#6ee7b7;">Boko</strong></span>
+                    <button onclick="abortPartyToSetup()" class="btn btn-red" style="padding:4px 10px; font-size:0.82rem;">Quitter</button>
+                </div>
+            </div>
+
+            <div class="grid-party">
+                <!-- Canvas Plateau -->
+                <div class="canvas-wrap party-board">
+                    <canvas id="canvas-party" width="720" height="480"></canvas>
+
+                    <!-- Overlay Événement / Boutique / Duel / Cérémonie Finale -->
+                    <div id="party-modal" class="canvas-overlay hidden">
+                        <h2 id="party-modal-title" class="gold-text" style="font-size:1.4rem; margin-bottom:8px;">ÉVÉNEMENT !</h2>
+                        <div id="party-modal-body" class="parchment-box" style="max-width:480px; width:100%; margin-bottom:12px;"></div>
+                        <div id="party-modal-actions" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
+                    </div>
+                </div>
+
+                <!-- Panneau de Contrôle & Classement -->
+                <div style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+                    <!-- Scoreboard des 4 joueurs -->
+                    <div id="party-scoreboard" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+                    <!-- Zone d'action du tour (Dé & Objets de plateau) -->
+                    <div class="ff-blue-box" style="text-align:center;">
+                        <div id="party-dice-box" style="font-size:2.2rem; font-weight:bold; color:var(--gold-bright); margin:4px 0;">🎲 ?</div>
+                        <div id="party-status-text" style="font-size:0.9rem; margin-bottom:8px; min-height:36px;">À vous de jouer !</div>
+
+                        <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
+                            <button onclick="partyRollDice()" id="btn-party-roll" class="btn btn-active" style="flex:1; font-size:1rem;">🎲 Lancer le Dé</button>
+                        </div>
+
+                        <div style="text-align:left; border-top:1px solid rgba(255,255,255,0.2); padding-top:6px;">
+                            <div style="font-size:0.8rem; color:#fde047; margin-bottom:4px;">🎒 Objets de plateau (avant le dé) :</div>
+                            <div id="party-items-bar" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Légende rapide des cases -->
+                    <div class="parchment-box" style="font-size:0.78rem; line-height:1.35;">
+                        <strong>Cases :</strong>
+                        <span style="color:#1d4ed8; font-weight:bold;">● Bleue (+3G)</span> |
+                        <span style="color:#b91c1c; font-weight:bold;">● Rouge (-3G)</span> |
+                        <span style="color:#15803d; font-weight:bold;">● Objet</span> |
+                        <span style="color:#7e22ce; font-weight:bold;">● Mog (Événement)</span> |
+                        <span style="color:#b45309; font-weight:bold;">● Duel</span> |
+                        <span style="color:#0e7490; font-weight:bold;">★ Cristal (20G)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 8. OPTIONS & SAUVEGARDE ==================== -->
+    <section id="screen-options" class="hidden rpg-panel" style="max-width:680px; margin:0 auto; width:100%;">
+        <h2 class="gold-text" style="border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:10px;">💾 SAUVEGARDE ET RÉCIT</h2>
+        <p style="color:#e2d1b3;">Toutes vos statistiques, Gils, chariots, plumages, reliques et étoiles sont sauvegardés automatiquement.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button onclick="exportSave()" class="btn btn-active">📤 Exporter JSON</button>
+            <button onclick="importSave()" class="btn btn-blue">📥 Importer JSON</button>
+            <button onclick="resetSave()" class="btn btn-red">🗑️ Réinitialiser Profil</button>
+        </div>
+        <textarea id="save-json-box" rows="8" style="width:100%; font-family:monospace; font-size:0.82rem;"></textarea>
+        <p class="hint-line">Le menu Pause (Échap ou Start) donne aussi un code de sauvegarde à recopier sur un autre appareil, et vos records.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <button onclick="showStory('intro')" class="btn">📖 Revoir le récit</button>
+            <button onclick="Salle.guide(guideSteps())" class="btn">❓ Comment jouer</button>
+            <button onclick="Salle.resetGuides(); showToast('Les bulles d’aide reviendront à la prochaine visite de chaque lieu.')" class="btn">💬 Revoir les bulles</button>
+            <button onclick="Salle.goPortal()" class="btn">🏛️ Retour à la salle de jeux</button>
+        </div>
+    </section>
+
+    <!-- ==================== RÉCIT D'ENTRÉE ET DE FIN ==================== -->
+    <div id="story" class="story hidden">
+        <div class="story-box parchment-box">
+            <canvas id="story-art" width="240" height="130"></canvas>
+            <h2 id="story-title">Chocobo Odyssey</h2>
+            <div id="story-text"></div>
+            <p class="motto">Sub umbra alarum tuarum</p>
+            <button id="story-next" class="btn btn-active" onclick="closeStory()">En route</button>
+        </div>
+    </div>
+
+    <footer class="about">
+        <span id="app-version">Chocobo Odyssey</span> · <em>Sub umbra alarum tuarum</em> · Jeu de fan non officiel, sans lien avec Square Enix ni Nintendo
+    </footer>
+
+    <script src="js/intro.js"></script>
+    <script src="js/socle.js"></script>
+    <script src="js/tactile.js"></script>
+    <script src="js/donnees.js"></script>
+    <script src="js/sauvegarde.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/rendu.js"></script>
+    <script src="js/entrees.js"></script>
+    <script src="js/interface.js"></script>
+    <script src="js/carte.js"></script>
+    <script src="js/etable.js"></script>
+    <script src="js/negoce.js"></script>
+    <script src="js/fouille.js"></script>
+    <script src="js/course.js"></script>
+    <script src="js/donjon.js"></script>
+    <script src="js/plateau.js"></script>
+    <script src="js/recit.js"></script>
+    <script src="js/aide.js"></script>
+    <script src="js/extras.js"></script>
+</body>
+</html>
