@@ -2,7 +2,7 @@
 
 Treizième jeu de la [salle de jeux](https://salle-de-jeux-louis.vercel.app). Un jeu de rôle léger autour d'un chocobo : une carte du monde à explorer, une étable à soigner, des mini-jeux et un plateau à partager, à un ou jusqu'à quatre joueurs sur le même écran.
 
-Adresse prévue : <https://chocobo-odyssey.vercel.app>
+En ligne : <https://chocobo-odyssey.vercel.app>
 
 Jeu de fan non officiel, fait pour le plaisir, sans lien avec Square Enix ni Nintendo. Les dessins sont tracés par le code et les sons sont synthétisés ; le jeu ne contient aucune image ni aucun son repris d'un autre jeu.
 
