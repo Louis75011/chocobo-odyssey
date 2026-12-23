@@ -1,0 +1,18 @@
+{
+  "depot": "chocobo-odyssey",
+  "titre": "Chocobo Odyssey",
+  "simili": "Simili des jeux de chocobos de Final Fantasy VII, IX et X",
+  "url": "https://chocobo-odyssey.vercel.app",
+  "version": "1.0.1",
+  "versionDans": [
+    "js/extras.js",
+    "sw.js"
+  ],
+  "communs": [
+    "js/socle.js",
+    "js/intro.js",
+    "js/tactile.js"
+  ],
+  "compilation": false,
+  "devise": "Sub umbra alarum tuarum"
+}

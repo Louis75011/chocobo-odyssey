@@ -2,7 +2,7 @@
 
 /* Common Pause menu of the hall, touch controls, service worker, version and start-up. */
 
-const GAME_VERSION = '1.0.0';
+const GAME_VERSION = '1.0.1';
 
 function showRecords() {
     const time = Salle.stat('gp_temps', null);
