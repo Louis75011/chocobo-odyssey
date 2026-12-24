@@ -89,9 +89,9 @@
 
         <div id="wm-side" class="rpg-panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
             <div class="parchment-box quest-box">
-                <strong>✝️ Les trois épreuves de l’abbé Benoît</strong>
+                <strong>✝️ Les épreuves de l’abbé Benoît</strong>
                 <div id="wm-quest"></div>
-                <button id="btn-story-end" class="btn hidden" onclick="showStory('fin')">🏰 Revoir la fin</button>
+                <button id="btn-story-end" class="btn hidden" onclick="replayEnd()">🏰 Revoir la fin</button>
             </div>
             <div>
                 <h3 class="gold-text" style="border-bottom:1px solid var(--gold-dark); padding-bottom:6px; margin-bottom:8px;">📜 CHOCOGRAPHES (FF9)</h3>
@@ -287,9 +287,9 @@
                     <option value="2p">2 Joueurs Coop</option>
                 </select>
                 <select id="dng-floors">
-                    <option value="5">Caveau des Racines (5 Étages)</option>
-                    <option value="7">Crypte Ancienne (7 Étages)</option>
-                    <option value="10">Abîme de Cristal (10 Étages)</option>
+                    <option value="5">Caveau des Racines (5 étages) : la Tarasque</option>
+                    <option value="7">Crypte Ancienne (7 étages) : le Graoully</option>
+                    <option value="10">Abîme de Cristal (10 étages) : le Behemoth</option>
                 </select>
                 <button onclick="startDungeon()" class="btn btn-purple" data-primary>⚔️ Entrer</button>
             </div>
@@ -490,6 +490,7 @@
     <script src="js/socle.js"></script>
     <script src="js/tactile.js"></script>
     <script src="js/donnees.js"></script>
+    <script src="js/gardiens.js"></script>
     <script src="js/sauvegarde.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/rendu.js"></script>

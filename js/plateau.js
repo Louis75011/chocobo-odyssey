@@ -747,7 +747,10 @@ function finishPartyCeremony() {
         const gilsEarned = mainP.gils * 5 + (p1Rank === 1 ? 300 : 100);
         gameState.gils += gilsEarned;
         gameState.partyStarsTotal = (gameState.partyStarsTotal || 0) + mainP.stars;
-        if (p1Rank === 1) { gameState.trophies++; Salle.add('plateau_victoires'); }
+        if (p1Rank === 1) {
+            gameState.trophies++; Salle.add('plateau_victoires');
+            if (finalRank.length > 1) gameState.partyWins++;
+        }
         saveGame();
         transferHtml = `<div style="margin-top:8px; padding-top:8px; border-top:1px solid #b88414; color:#15803d; font-weight:bold;">
             💾 Profil Principal (${gameState.name}) : +${gilsEarned} Gils & +${mainP.stars} Étoile(s) enregistrés !
@@ -771,6 +774,7 @@ function finishPartyCeremony() {
             fn: () => {
                 closePartyModal();
                 renderPartySetup();
+                checkQuest();
             }
         }]
     );

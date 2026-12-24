@@ -2,7 +2,7 @@
 
 /* Common Pause menu of the hall, touch controls, service worker, version and start-up. */
 
-const GAME_VERSION = '1.0.1';
+const GAME_VERSION = '1.1.0';
 
 function showRecords() {
     const time = Salle.stat('gp_temps', null);
@@ -13,6 +13,7 @@ function showRecords() {
         ['Ballons attrapés en une course', Salle.stat('ballons_max', 0)],
         ['Coffres déterrés en une fouille solo', Salle.stat('fouille_coffres', 0)],
         ['Gardiens du donjon vaincus', gameState.bossKills],
+        ['Gardiens différents', gameState.guardians.length + ' / ' + Object.keys(GUARDIANS).length],
         ['Étage le plus profond', Salle.stat('donjon_etage', 0)],
         ['Tournois de plateau remportés', Salle.stat('plateau_victoires', 0)],
         ['Étoiles Party', gameState.partyStarsTotal],

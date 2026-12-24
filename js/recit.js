@@ -8,12 +8,21 @@ function questState() {
     return {
         maps: gameState.solvedChocographs.length,
         boss: gameState.bossKills > 0,
-        race: gameState.gpWins > 0
+        race: gameState.gpWins > 0,
+        guardians: gameState.guardians.length,
+        slalom: gameState.slalomWins > 0,
+        party: gameState.partyWins > 0
     };
 }
+/* First act: the three original trials. */
 function questDone() {
     const q = questState();
     return q.maps >= CHOCOGRAPHS.length && q.boss && q.race;
+}
+/* Second act: the three that follow. */
+function trueQuestDone() {
+    const q = questState();
+    return questDone() && q.guardians >= Object.keys(GUARDIANS).length && q.slalom && q.party;
 }
 
 const STORIES = {
@@ -21,8 +30,8 @@ const STORIES = {
         title: 'Chocobo Odyssey',
         lines: [
             'La Citadelle veille sur l’archipel de Coerthas. Sous ses murs, une petite étable et un chocobo jaune d’or : le vôtre.',
-            'Trois trésors dorment dans les prairies, les chars se défient au Gold Saucer, et au fond des ruines le Gardien Behemoth s’est réveillé.',
-            'L’abbé Benoît, de passage sur la route de son abbaye, bénit votre attelage : « Creusez avec patience, courez droit et partagez le butin. Quand les trois Chocographes seront trouvés, le Gardien vaincu et un Grand Prix remporté, revenez me le dire. »'
+            'Trois trésors dorment dans les prairies, les chars se défient au Gold Saucer, et trois ruines se sont réveillées, chacune avec son Gardien.',
+            'L’abbé Benoît, de passage sur la route de son abbaye, bénit votre attelage : « Creusez avec patience, courez droit et partagez le butin. Quand les trois Chocographes seront trouvés, un Gardien vaincu et un Grand Prix remporté, revenez me le dire. »'
         ],
         button: 'En route'
     },
@@ -31,7 +40,16 @@ const STORIES = {
         lines: [
             'Les trois trésors sont rentrés à l’étable, le Gardien ne gronde plus au fond des ruines et la bannière du Grand Prix flotte sur votre chariot.',
             'L’abbé Benoît vous attendait à la porte. « Vous voilà. Gardez une part pour la Citadelle, une pour ceux de la route, et un grand légume pour votre compagnon. »',
-            'Au soir, le chocobo replie l’aile sur vous. La salle de jeux, comme une citadelle, reste ouverte : d’autres courses vous attendent.'
+            '« Mais la route n’est pas finie, reprit-il. La Tarasque, le Graoully et le Behemoth tiennent encore leurs ruines ; la Plaine aux Ballons et le Palais du plateau attendent leur champion. Trois épreuves encore. »'
+        ],
+        button: 'Poursuivre l’aventure'
+    },
+    triomphe: {
+        title: 'La paix sur Coerthas',
+        lines: [
+            'La Tarasque dort sous les racines, le Graoully ne souffle plus dans la crypte, et les cristaux de l’Abîme sont redevenus muets.',
+            'Vainqueur des ballons et du plateau, vous rentrez par la grande porte. La Citadelle sonne les cloches.',
+            'L’abbé Benoît pose la main sur le front de votre chocobo : « Vous avez combattu sans haine et partagé sans compter. Allez en paix, et revenez jouer quand il vous plaira. »'
         ],
         button: 'Poursuivre l’aventure'
     }
@@ -65,11 +83,18 @@ function closeStory() {
 /* Called after anything that can complete the quest. */
 function checkQuest() {
     renderQuest();
-    if (gameState.endSeen || !questDone()) return;
-    gameState.endSeen = true;
+    let kind = null;
+    if (!gameState.endSeen && questDone()) { kind = 'fin'; gameState.endSeen = true; }
+    else if (!gameState.trueEndSeen && trueQuestDone()) { kind = 'triomphe'; gameState.trueEndSeen = true; }
+    if (!kind) return;
     saveGame();
+    renderQuest();
     audio.sfxFanfare();
-    showStory('fin');
+    showStory(kind);
+}
+
+function replayEnd() {
+    showStory(trueQuestDone() ? 'triomphe' : 'fin');
 }
 
 function renderQuest() {
@@ -77,10 +102,18 @@ function renderQuest() {
     if (!el) return;
     const q = questState();
     const mark = ok => (ok ? '✅' : '⬜');
-    el.innerHTML = `
+    const total = Object.keys(GUARDIANS).length;
+    let html = `
         <div>${mark(q.maps >= CHOCOGRAPHS.length)} Chocographes trouvés : ${q.maps} / ${CHOCOGRAPHS.length}</div>
-        <div>${mark(q.boss)} Gardien du donjon vaincu</div>
+        <div>${mark(q.boss)} Un Gardien du donjon vaincu</div>
         <div>${mark(q.race)} Grand Prix remporté</div>`;
+    if (gameState.endSeen) {
+        html += `<div style="margin-top:4px;"><strong>Puis trois épreuves de plus</strong></div>
+        <div>${mark(q.guardians >= total)} Les trois Gardiens vaincus : ${q.guardians} / ${total}</div>
+        <div>${mark(q.slalom)} Slalom aux Ballons gagné</div>
+        <div>${mark(q.party)} Tournoi du Plateau remporté</div>`;
+    }
+    el.innerHTML = html;
     document.getElementById('btn-story-end').classList.toggle('hidden', !questDone());
 }
 

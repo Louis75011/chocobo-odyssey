@@ -31,8 +31,12 @@ function defaultSave() {
         mapPos: { x: 250, y: 225 },
         bossKills: 0,
         gpWins: 0,
+        guardians: [],
+        slalomWins: 0,
+        partyWins: 0,
         storySeen: false,
-        endSeen: false
+        endSeen: false,
+        trueEndSeen: false
     };
 }
 
@@ -98,7 +102,11 @@ function normalizeSave(p) {
         bossKills: num(p.bossKills, 0),
         gpWins: num(p.gpWins, 0),
         storySeen: p.storySeen === true,
-        endSeen: p.endSeen === true
+        endSeen: p.endSeen === true,
+        guardians: Array.isArray(p.guardians) ? [...new Set(p.guardians.filter(id => has(GUARDIANS, id)))] : [],
+        slalomWins: num(p.slalomWins, 0),
+        partyWins: num(p.partyWins, 0),
+        trueEndSeen: p.trueEndSeen === true
     };
 }
 

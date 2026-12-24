@@ -3,7 +3,7 @@
  * Coquille locale mise en cache à l'installation, la page demandée au réseau d'abord (nouvelle version dès
  * qu'elle existe), le reste servi depuis le cache. Pour forcer une mise à jour, changer VERSION.
  */
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.1.0';
 const CACHE = `chocobo-odyssey-${VERSION}`;
 const SHELL = [
   './',
@@ -13,6 +13,7 @@ const SHELL = [
   'js/socle.js',
   'js/tactile.js',
   'js/donnees.js',
+  'js/gardiens.js',
   'js/sauvegarde.js',
   'js/audio.js',
   'js/rendu.js',

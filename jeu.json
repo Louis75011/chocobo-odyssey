@@ -3,7 +3,7 @@
   "titre": "Chocobo Odyssey",
   "simili": "Simili des jeux de chocobos de Final Fantasy VII, IX et X",
   "url": "https://chocobo-odyssey.vercel.app",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "versionDans": [
     "js/extras.js",
     "sw.js"

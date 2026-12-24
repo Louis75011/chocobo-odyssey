@@ -356,10 +356,12 @@ function finishBalloons() {
         let gils = Math.round((120 + p1.caught * 25) * mult);
         const trophy = p1.netTime <= raceState.diff.trophyNet;
         if (trophy) { gils += 400; gameState.trophies++; }
+        if (sorted[0] === p1 && p1.finished) gameState.slalomWins++;
         Salle.best('ballons_max', p1.caught, 'max');
         gameState.gils += gils; saveGame();
         body.innerHTML = sorted.map(line).join('') + `<hr><div>Ballons : ${p1.caught} | Oiseaux : ${p1.hits}</div><strong>Gain : +${gils} Gils${trophy ? ' + 1 Trophée 🏆' : ''}</strong>`;
         btn.textContent = 'Nouvelle course';
         btn.onclick = () => startRaceGame();
+        checkQuest();
     }
 }

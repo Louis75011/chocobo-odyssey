@@ -30,6 +30,7 @@ const GUIDES = {
     dungeon: [
         { title: 'Le donjon', text: 'Tour par tour : un pas ou un coup, puis les monstres répondent. Trouvez l’escalier doré.', at: '#canvas-dungeon' },
         { title: 'Vos actions', text: 'Art spécial, observer (révèle les pièges), légume de soin, plume pour sortir avec tout le butin.', at: '#dng-actions' },
+        { title: 'Les Gardiens', text: 'Chaque ruine a le sien. Quand des cases rougissent, sortez-en avant le tour suivant.', at: '#dng-floors' },
         { title: 'Le risque', text: 'Si l’équipe tombe, vous ne gardez que la moitié du sac. La difficulté du menu Pause règle la force des monstres.', at: '#dng-heroes-ui' }
     ],
     party: [

@@ -379,6 +379,92 @@ const walk = `
   await context.close();
 }
 
+/* ---------------------------------------------------------------- guardians */
+title('Gardiens du donjon et second acte');
+{
+  const { page, context, errors } = await openPage(browser, url);
+  await page.locator('#nav-dungeon').click();
+  for (const [floors, id] of [['5', 'tarasque'], ['7', 'graoully'], ['10', 'behemoth']]) {
+    await page.locator('#dng-floors').selectOption(floors);
+    const r = await page.evaluate(() => {
+      dngState.active = false; dngState.gameOver = false; startDungeon();
+      while (dngState.floor < dngState.maxFloors) buildDungeonFloor(dngState.floor + 1);
+      const boss = dngState.enemies.find((e) => e.isBoss), h = dngState.heroes[0];
+      dngState.enemies = [boss]; dngState.traps = []; dngState.chests = [];
+      // an open hall, so that every blow and every dodge has room
+      dngState.grid = Array.from({ length: 14 }, (_, y) => Array.from({ length: 20 }, (_, x) => (x && y && x < 19 && y < 13 ? 1 : 0)));
+      Object.assign(boss, { x: 10, y: 7, cd: 0 }); Object.assign(h, { x: 9, y: 7, hp: 999, maxHp: 999, mp: 9 });
+      dngWait();
+      const marked = boss.mark ? boss.mark.length : 0;
+      const onHero = Boolean(boss.mark && boss.mark.some((t) => t.x === h.x && t.y === h.y));
+      const before = h.hp;
+      dngWait(); // stays put: the blow lands
+      const hurt = before - h.hp;
+      const free = (x, y) => dngState.grid[y][x] === 1 && !(x === boss.x && y === boss.y);
+      Object.assign(boss, { x: 10, y: 7, cd: 0, mark: null }); Object.assign(h, { x: 9, y: 7, hp: 999 });
+      dngWait();
+      let safe = null;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = h.x + dx, y = h.y + dy;
+        if (!safe && free(x, y) && !boss.mark.some((t) => t.x === x && t.y === y)) safe = [dx, dy];
+      }
+      const hp = h.hp;
+      if (safe) dngMove(safe[0], safe[1]);
+      return { id: boss.guardian, marked, onHero, hurt, dodged: Boolean(safe) && h.hp === hp };
+    });
+    check(id + ' : bon Gardien, cases annoncées sur le héros', r.id === id && r.marked > 0 && r.onHero, r);
+    check(id + ' : le coup blesse qui reste, épargne qui sort', r.hurt > 0 && r.dodged, r);
+    await page.evaluate(() => { const b = dngState.enemies.find((e) => e.isBoss); b.mark = null; b.cd = 0; b.hp = b.maxHp; dngState.heroes[0].x = b.x - 1; dngState.heroes[0].y = b.y; dngWait(); });
+    await page.waitForTimeout(120);
+    await shot(page, `42_gardien_${id}`);
+    const killed = await page.evaluate(() => {
+      const b = dngState.enemies.find((e) => e.isBoss), h = dngState.heroes[0];
+      h.x = b.x - 1; h.y = b.y; h.atk = 5000; dngMove(1, 0);
+      return { over: dngState.gameOver, list: gameState.guardians.slice() };
+    });
+    check(id + ' : victoire inscrite au profil', killed.over && killed.list.includes(id), killed);
+  }
+  const summon = await page.evaluate(() => {
+    dngState.active = false; dngState.gameOver = false;
+    document.getElementById('dng-floors').value = '10'; startDungeon();
+    while (dngState.floor < 10) buildDungeonFloor(dngState.floor + 1);
+    const b = dngState.enemies.find((e) => e.isBoss), n = dngState.enemies.length;
+    b.hp = Math.floor(b.maxHp / 3); guardianSummon(b); guardianSummon(b);
+    dngState.active = false; dngState.gameOver = true;
+    return dngState.enemies.length - n;
+  });
+  check('behemoth : deux Bombos appelés, une seule fois', summon === 2, summon);
+  await page.evaluate(() => {
+    switchScreen('worldmap', null, true);
+    Object.assign(gameState, { solvedChocographs: CHOCOGRAPHS.map((c) => c.id), ownedChocographs: CHOCOGRAPHS.map((c) => c.id), gpWins: 1, endSeen: false, trueEndSeen: false });
+    checkQuest();
+  });
+  check('premier écran de fin, puis trois épreuves de plus', /Citadelle vous ouvre/.test(await page.locator('#story').innerText()));
+  await page.locator('#story-next').click();
+  check('nouvelles épreuves affichées', /Slalom aux Ballons gagné/.test(await page.locator('#wm-quest').innerText()) && !await page.locator('#story').isVisible());
+  await shot(page, '63_epreuves');
+  await page.evaluate(() => { gameState.slalomWins = 1; checkQuest(); });
+  check('pas de triomphe tant qu’il manque le Plateau', !await page.locator('#story').isVisible());
+  await page.evaluate(() => { gameState.partyWins = 1; checkQuest(); });
+  check('écran de triomphe après six épreuves', /paix sur Coerthas/i.test(await page.locator('#story').innerText()));
+  await shot(page, '64_triomphe');
+  await page.locator('#story-next').click();
+  await page.locator('#btn-story-end').click();
+  check('triomphe revisible', /paix sur Coerthas/i.test(await page.locator('#story').innerText()));
+  await page.locator('#story-next').click();
+  await page.reload();
+  await page.waitForFunction(() => typeof gameState !== 'undefined' && typeof currentScreen !== 'undefined' && window.Salle);
+  check('profil relu : gardiens et victoires conservés', await page.evaluate(() => gameState.guardians.length === 3 && gameState.slalomWins === 1 && gameState.partyWins === 1 && gameState.trueEndSeen));
+  const slalom = await page.evaluate(() => {
+    gameState.slalomWins = 0; switchScreen('race', 'balloons', true); startRaceGame();
+    raceState.racers[0].x = BALLOON_FINISH; raceState.racers[0].caught = 30; updateBalloons(0.016);
+    return gameState.slalomWins;
+  });
+  check('slalom gagné compté', slalom === 1, slalom);
+  noErrors('gardiens', errors);
+  await context.close();
+}
+
 /* ---------------------------------------------------------------- board */
 title('Plateau Party-Game');
 /* One action of an impatient table: close windows, roll for the humans, end the mini-games at once. */

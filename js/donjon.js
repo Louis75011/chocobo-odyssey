@@ -63,6 +63,7 @@ function startDungeon() {
     dngState.active = true; dngState.gameOver = false;
     dngState.bag = { gils: 0, shards: 0, relics: [] };
     dngState.logs = [];
+    dngState.slain = null;
     document.getElementById('dng-overlay').classList.add('hidden');
 
     const eff = getEffectiveStats();
@@ -127,9 +128,10 @@ function buildDungeonFloor(fl) {
     const mult = 1 + (fl - 1) * 0.16;
     const diff = dngState.diff;
     if (fl === dngState.maxFloors) {
-        const bossHp = Math.round(115 * mult * diff.dngHp);
-        dngState.enemies.push({ name: 'Gardien Behemoth', isBoss: true, x: rLast.cx, y: rLast.cy, hp: bossHp, maxHp: bossHp, atk: Math.round(20 * mult * diff.dngAtk), def: 7, color: '#e11d48', gils: 380 });
-        dngLog(`⚠️ Étage ${fl} : Le Gardien Behemoth bloque l'escalier !`, '#fca5a5');
+        const boss = spawnGuardian(dngState.maxFloors, rLast.cx, rLast.cy, mult, diff);
+        dngState.enemies.push(boss);
+        dngLog(`⚠️ Étage ${fl} : ${boss.name} bloque l'escalier !`, '#fca5a5');
+        dngLog(GUARDIANS[boss.guardian].hint, '#fdba74');
     }
     for (let i = 0; i < diff.dngEnemies; i++) {
         const t = popFree(); if (!t) break;
@@ -166,7 +168,11 @@ function defeatEnemy(en) {
     dngState.bag.gils += en.gils;
     if (Math.random() < 0.38 || en.isBoss) dngState.bag.shards += en.isBoss ? 3 : 1;
     dngLog(`✨ ${en.name} vaincu (+${en.gils} G) !`, '#6ee7b7');
-    if (en.isBoss) dngState.bag.relics.push('royal_crown');
+    if (en.isBoss) {
+        dngState.bag.relics.push(GUARDIANS[en.guardian].relic);
+        dngState.slain = en.guardian;
+        en.mark = null;
+    }
 }
 
 function dngMove(dx, dy) {
@@ -178,13 +184,12 @@ function dngMove(dx, dy) {
 
     const en = dngState.enemies.find(e => e.hp > 0 && e.x === nx && e.y === ny);
     if (en) {
-        const dmg = Math.max(2, h.atk - Math.floor(en.def * 0.5) + Math.floor(Math.random() * 4));
-        en.hp -= dmg;
+        const dmg = hurtEnemy(en, Math.max(2, h.atk - Math.floor(en.def * 0.5) + Math.floor(Math.random() * 4)));
         audio.sfxHit();
         dngLog(`${h.name} frappe ${en.name} (-${dmg} PV) !`);
         if (en.hp <= 0) {
             defeatEnemy(en);
-            if (en.isBoss) { endDungeon(true, 'Vous avez vaincu le Gardien du Donjon !'); return; }
+            if (en.isBoss) { endDungeon(true, `Vous avez vaincu ${en.guardian === 'tarasque' ? 'la' : 'le'} ${en.name} !`); return; }
         }
         nextDngTurn();
         return;
@@ -244,8 +249,7 @@ function dngUseSkill() {
     if (pl.id === 'gold') dngState.heroes.forEach(x => { if (x.hp > 0) x.hp = Math.min(x.maxHp, x.hp + Math.round(x.maxHp * 0.3)); });
     dngLog(`✨ ${h.name} lance ${pl.skill} !`, '#fde047');
     targets.forEach(en => {
-        const dmg = Math.round(h.atk * 1.85);
-        en.hp -= dmg;
+        hurtEnemy(en, Math.round(h.atk * 1.85));
         if (en.hp <= 0) defeatEnemy(en);
     });
     if (targets.some(en => en.isBoss && en.hp <= 0)) endDungeon(true, 'Victoire éclatante contre le Gardien !');
@@ -279,7 +283,11 @@ function nextDngTurn() {
         const target = dngState.heroes.filter(h => h.hp > 0).sort((a, b) => Math.hypot(a.x - en.x, a.y - en.y) - Math.hypot(b.x - en.x, b.y - en.y))[0];
         if (!target) return;
         const d = Math.hypot(target.x - en.x, target.y - en.y);
-        if (d > 7) return;
+        if (d > 7 && !en.mark) return;
+        if (en.isBoss && guardianTurn(en, target)) {
+            if (dngState.heroes.every(x => x.hp <= 0)) endDungeon(false, 'Votre équipe a été vaincue...');
+            return;
+        }
         if (d <= 1.45) {
             const dmg = Math.max(1, en.atk - Math.floor(target.def * 0.5));
             target.hp = Math.max(0, target.hp - dmg);
@@ -306,8 +314,10 @@ function endDungeon(ok, reason) {
     const rels = dngState.bag.relics.slice(0, Math.ceil(dngState.bag.relics.length * f));
     gameState.gils += g; gameState.mythrilShards = (gameState.mythrilShards || 0) + sh;
     rels.forEach(r => gameState.relics[r] = (gameState.relics[r] || 0) + 1);
-    const beaten = ok && reason.includes('Gardien');
-    if (beaten) { gameState.trophies++; gameState.bossKills++; }
+    if (ok && dngState.slain) {
+        gameState.trophies++; gameState.bossKills++;
+        if (!gameState.guardians.includes(dngState.slain)) gameState.guardians.push(dngState.slain);
+    }
     Salle.best('donjon_etage', dngState.floor, 'max');
     saveGame(); renderDngUI();
 
@@ -357,9 +367,11 @@ function tickDungeonCanvas() {
     dngState.traps.forEach(t => {
         if (t.rev && dngState.exp[t.y][t.x]) { dngCtx.strokeStyle = '#f43f5e'; dngCtx.strokeRect(t.x * 32 + 6, t.y * 32 + 6, 20, 20); }
     });
+    dngState.enemies.forEach(e => { if (e.hp > 0) drawGuardianMarks(dngCtx, e, dngState.frame); });
     dngState.enemies.forEach(e => {
         if (e.hp <= 0 || !dngState.vis[e.y][e.x]) return;
-        dngCtx.fillStyle = e.color; dngCtx.beginPath(); dngCtx.arc(e.x * 32 + 16, e.y * 32 + 16, e.isBoss ? 12 : 9, 0, Math.PI * 2); dngCtx.fill();
+        if (e.isBoss) { drawGuardian(dngCtx, e, dngState.frame); return; }
+        dngCtx.fillStyle = e.color; dngCtx.beginPath(); dngCtx.arc(e.x * 32 + 16, e.y * 32 + 16, 9, 0, Math.PI * 2); dngCtx.fill();
     });
     dngState.heroes.forEach((h, i) => {
         if (h.hp <= 0) return;

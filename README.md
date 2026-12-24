@@ -14,9 +14,9 @@ Jeu de fan non officiel, fait pour le plaisir, sans lien avec Square Enix ni Nin
 - **Comptoir de négoce** : vente des reliques, achat de légumes, plumes, chariots, équipement, Chocographes et plumages.
 - **Creuse ! Chocobo !** : fouille contre la montre, à un ou deux.
 - **Grand Prix des Chariots** et **Slalom aux Ballons** : à un ou deux, avec des adversaires ordinateurs.
-- **Donjon Mystère** : au tour par tour, brouillard, pièges et Gardien, à un ou deux.
+- **Donjon Mystère** : au tour par tour, brouillard et pièges, à un ou deux. Chaque ruine a son Gardien, qui annonce son coup spécial : la Tarasque (5 étages), le Graoully (7) et le Behemoth de Cristal (10).
 - **Plateau Party-Game** : de un à quatre joueurs locaux ou ordinateurs, deux plateaux, quatre mini-jeux entre les tours.
-- **Un fil conducteur** : un récit d'entrée, trois épreuves confiées par l'abbé Benoît (les trois Chocographes, le Gardien du donjon, un Grand Prix) et un écran de fin. La partie continue ensuite.
+- **Un fil conducteur** : un récit d'entrée, deux fois trois épreuves confiées par l'abbé Benoît (les trois Chocographes, un Gardien, un Grand Prix ; puis les trois Gardiens, le Slalom et un tournoi du Plateau), avec deux écrans de fin. La partie continue ensuite.
 
 La difficulté (facile, normal, difficile) se choisit dans le menu Pause et agit sur le donjon, la fouille, les courses et les épreuves du plateau.
 
@@ -74,6 +74,7 @@ js/etable.js          étable et forge
 js/negoce.js          comptoir
 js/fouille.js         Creuse ! Chocobo !
 js/course.js          Grand Prix et Slalom
+js/gardiens.js        les trois Gardiens du donjon
 js/donjon.js          Donjon Mystère
 js/plateau.js         Plateau Party-Game
 js/recit.js           récit, épreuves de l'abbé, fin
